@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo: Fundamentos de Banco de Dados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateX(5px);
+            background-color: #e5e7eb;
+        }
+
+        .correct {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #059669 !important;
+        }
+
+        .wrong {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .svg-container {
+            background: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold">Quiz de Modelagem & SQL Básico</h1>
+            <p class="text-indigo-100 mt-2">Teste seus conhecimentos em Entidades, Atributos e Chaves</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 h-2">
+            <div id="progress-bar" class="bg-indigo-400 h-2 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-content" class="p-6">
+            <div id="question-container" class="fade-in">
+                <div class="flex justify-between items-center mb-4">
+                    <span id="question-number" class="text-sm font-semibold text-indigo-600 uppercase tracking-wider">Questão 1 de 20</span>
+                    <span id="score-display" class="text-sm font-semibold text-gray-500">Acertos: 0</span>
+                </div>
+                
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 leading-tight">Carregando pergunta...</h2>
+                
+                <div id="visual-aid" class="hidden">
+                    <!-- SVG Diagrams will be injected here -->
+                </div>
+
+                <div id="options-list" class="space-y-3">
+                    <!-- Options will be injected here -->
+                </div>
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="feedback" class="mt-6 p-4 rounded-lg hidden text-center font-medium"></div>
+
+            <!-- Navigation -->
+            <div class="mt-8 flex justify-end">
+                <button id="next-btn" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-semibold transition-colors">
+                    Próxima Questão
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen (Hidden initially) -->
+        <div id="result-screen" class="hidden p-10 text-center">
+            <div class="mb-6">
+                <svg class="w-20 h-20 text-indigo-600 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Quiz Finalizado!</h2>
+            <p id="final-score" class="text-xl text-gray-600 mb-8 font-medium">Você acertou 0 de 20 questões.</p>
+            <button onclick="location.reload()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition-transform active:scale-95">
+                Tentar Novamente
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "Qual tipo de atributo é aquele que não pode ser dividido em partes menores com significados próprios (ex: CPF)?",
+                options: ["Atributo Composto", "Atributo Simples", "Atributo Derivado", "Atributo Multivalorado"],
+                answer: 1,
+                category: "Atributos"
+            },
+            {
+                question: "O endereço (composto por Rua, Número e CEP) é um exemplo de qual tipo de atributo?",
+                options: ["Atributo Simples", "Atributo Monovalorado", "Atributo Composto", "Atributo Nulo"],
+                answer: 2,
+                category: "Atributos"
+            },
+            {
+                question: "Como chamamos o atributo que pode possuir vários valores para uma mesma instância (ex: Telefones de um cliente)?",
+                options: ["Atributo Composto", "Atributo Simples", "Atributo Multivalorado", "Atributo Derivado"],
+                answer: 2,
+                category: "Atributos"
+            },
+            {
+                question: "A 'Idade' de uma pessoa, calculada a partir da Data de Nascimento, é um atributo:",
+                options: ["Simples", "Derivado", "Composto", "Multivalorado"],
+                answer: 1,
+                category: "Atributos"
+            },
+            {
+                question: "O que representa um valor 'NULL' em uma coluna de banco de dados?",
+                options: ["Valor igual a Zero", "Valor vazio (espaço)", "Valor desconhecido ou não aplicável", "Um erro de sistema"],
+                answer: 2,
+                category: "Atributos"
+            },
+            {
+                question: "No diagrama abaixo, qual a cardinalidade do relacionamento?",
+                svg: `<svg width="200" height="60" viewBox="0 0 200 60"><rect x="10" y="10" width="60" height="40" fill="#e0e7ff" stroke="#4338ca"/><text x="15" y="35" font-size="10">Cliente</text><line x1="70" y1="30" x2="130" y2="30" stroke="black"/><polygon points="100,20 115,30 100,40" fill="white" stroke="black"/><text x="75" y="25" font-size="12">1</text><text x="115" y="25" font-size="12">N</text><rect x="130" y="10" width="60" height="40" fill="#e0e7ff" stroke="#4338ca"/><text x="135" y="35" font-size="10">Pedido</text></svg>`,
+                options: ["Um para Um (1:1)", "Um para Muitos (1:N)", "Muitos para Muitos (N:N)", "Nulo"],
+                answer: 1,
+                category: "Cardinalidade"
+            },
+            {
+                question: "Qual o nome da chave que identifica unicamente um registro em uma tabela?",
+                options: ["Chave Estrangeira", "Chave Candidata", "Chave Primária", "Chave Composta"],
+                answer: 2,
+                category: "Chaves"
+            },
+            {
+                question: "Uma Chave Estrangeira (Foreign Key) serve para:",
+                options: ["Garantir que os nomes não se repitam", "Criar um relacionamento entre duas tabelas", "Ordenar os dados alfabeticamente", "Proibir valores nulos na tabela atual"],
+                answer: 1,
+                category: "Chaves"
+            },
+            {
+                question: "Uma tabela pode ter várias chaves que poderiam ser a primária, mas não foram escolhidas. Elas são as:",
+                options: ["Chaves Estrangeiras", "Chaves Candidatas (Secundárias)", "Chaves Nulas", "Chaves Derivadas"],
+                answer: 1,
+                category: "Chaves"
+            },
+            {
+                question: "Em um relacionamento N:N (Muitos para Muitos) entre 'Aluno' e 'Disciplina', o que geralmente é necessário na implementação física?",
+                options: ["Adicionar a PK de Aluno em Disciplina", "Adicionar a PK de Disciplina em Aluno", "Criar uma tabela associativa intermediária", "Transformar os nomes em chaves"],
+                answer: 2,
+                category: "Cardinalidade"
+            },
+            {
+                question: "O conceito de 'Atributo Monovalorado' refere-se a atributos que:",
+                options: ["Podem ter múltiplos valores ao mesmo tempo", "Admitem apenas um valor para cada ocorrência da entidade", "São compostos por outros sub-atributos", "Não podem ser nulos"],
+                answer: 1,
+                category: "Atributos"
+            },
+            {
+                question: "Quando um atributo pode não ter um valor atribuído para certa entidade, dizemos que ele aceita valores:",
+                options: ["Falsos", "Vazios", "Nulos (NULL)", "Derivados"],
+                answer: 2,
+                category: "Atributos"
+            },
+            {
+                question: "Qual o termo para um atributo que não aceita valores repetidos em nenhuma circunstância em sua coluna?",
+                options: ["Multivalorado", "Único (Unique / Candidato)", "Derivado", "Composto"],
+                answer: 1,
+                category: "Atributos"
+            },
+            {
+                question: "Um relacionamento onde um Marido tem apenas uma Esposa e uma Esposa tem apenas um Marido é:",
+                options: ["1:1", "1:N", "N:N", "N:1"],
+                answer: 0,
+                category: "Cardinalidade"
+            },
+            {
+                question: "Se removermos a Chave Primária de uma tabela, o que acontece prioritariamente?",
+                options: ["A tabela é apagada", "Perdemos a garantia de identificação única e integridade", "Os dados tornam-se automaticamente nulos", "A tabela vira uma chave estrangeira"],
+                answer: 1,
+                category: "Chaves"
+            },
+            {
+                question: "O símbolo do Losango no Diagrama Entidade-Relacionamento representa:",
+                options: ["Uma Entidade", "Um Atributo", "Um Relacionamento", "Uma Chave"],
+                answer: 2,
+                category: "Relacionamentos"
+            },
+            {
+                question: "Um atributo que armazena o 'Valor Total' de um pedido, somando todos os itens, é classificado como:",
+                options: ["Atributo Simples", "Atributo Composto", "Atributo Derivado", "Atributo Multivalorado"],
+                answer: 2,
+                category: "Atributos"
+            },
+            {
+                question: "Qual comando SQL é usado para definir uma Chave Primária na criação da tabela?",
+                options: ["SET PRIMARY KEY", "PRIMARY KEY", "FOREIGN KEY", "UNIQUE KEY"],
+                answer: 1,
+                category: "SQL/Chaves"
+            },
+            {
+                question: "Para ligar a tabela 'Cidades' à tabela 'Estados', qual campo devemos usar na tabela 'Cidades'?",
+                options: ["Chave Primária de Cidades", "Chave Estrangeira (ID do Estado)", "Chave Candidata", "Atributo Derivado"],
+                answer: 1,
+                category: "Chaves"
+            },
+            {
+                question: "O conceito de Integridade Referencial está ligado diretamente ao uso de:",
+                options: ["Atributos Compostos", "Chaves Estrangeiras", "Atributos Derivados", "Atributos Nulos"],
+                answer: 1,
+                category: "Chaves"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        const questionText = document.getElementById('question-text');
+        const optionsList = document.getElementById('options-list');
+        const questionNumber = document.getElementById('question-number');
+        const scoreDisplay = document.getElementById('score-display');
+        const nextBtn = document.getElementById('next-btn');
+        const feedback = document.getElementById('feedback');
+        const progressBar = document.getElementById('progress-bar');
+        const quizContent = document.getElementById('quiz-content');
+        const resultScreen = document.getElementById('result-screen');
+        const visualAid = document.getElementById('visual-aid');
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            answered = false;
+            
+            // Update UI
+            questionNumber.innerText = `Questão ${currentQuestion + 1} de ${questions.length}`;
+            questionText.innerText = q.question;
+            optionsList.innerHTML = '';
+            feedback.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // Progress Bar
+            const progress = ((currentQuestion) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // SVG Logic
+            if (q.svg) {
+                visualAid.innerHTML = `<div class="svg-container">${q.svg}</div>`;
+                visualAid.classList.remove('hidden');
+            } else {
+                visualAid.classList.add('hidden');
+            }
+
+            // Create options
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-4 border-2 border-gray-200 rounded-lg font-medium text-gray-700 hover:border-indigo-300 focus:outline-none";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsList.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btn) {
+            if (answered) return;
+            answered = true;
+
+            const correctIndex = questions[currentQuestion].answer;
+            const allBtns = optionsList.querySelectorAll('button');
+
+            if (selectedIndex === correctIndex) {
+                btn.classList.add('correct');
+                score++;
+                showFeedback(true);
+            } else {
+                btn.classList.add('wrong');
+                allBtns[correctIndex].classList.add('correct');
+                showFeedback(false);
+            }
+
+            // Disable all buttons
+            allBtns.forEach(b => b.disabled = true);
+            
+            scoreDisplay.innerText = `Acertos: ${score}`;
+            nextBtn.classList.remove('hidden');
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.innerText = "Ver Resultado Final";
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            feedback.classList.remove('hidden', 'bg-green-100', 'text-green-700', 'bg-red-100', 'text-red-700');
+            if (isCorrect) {
+                feedback.innerText = "Correto! Muito bem.";
+                feedback.classList.add('bg-green-100', 'text-green-700');
+            } else {
+                feedback.innerText = "Resposta incorreta. Estude mais este conceito.";
+                feedback.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+
+        nextBtn.onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        function showResult() {
+            quizContent.classList.add('hidden');
+            progressBar.style.width = `100%`;
+            resultScreen.classList.remove('hidden');
+            document.getElementById('final-score').innerText = `Você acertou ${score} de ${questions.length} questões.`;
+        }
+
+        // Start the quiz
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
